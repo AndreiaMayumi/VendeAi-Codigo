@@ -1,14 +1,54 @@
-using System.Collections.Generic;
+
+using System;
+using MySqlConnector;
+using VendeAi.Data;
 using VendeAi.Models;
 
 namespace VendeAi.Repositories;
 
 public class CompraRepository
 {
-    private readonly Dictionary<string, StatusCompra> statusPorChave = new();
+    public StatusCompra ObterStatus(string chave)
+    {
+        using var conexao = ConexaoBanco.ObterConexao();
+        conexao.Open();
 
-    public StatusCompra ObterStatus(string chave) =>
-        statusPorChave.TryGetValue(chave, out var status) ? status : StatusCompra.Aberto;
+        using var comando = conexao.CreateCommand();
 
-    public void SalvarStatus(string chave, StatusCompra status) => statusPorChave[chave] = status;
+        comando.CommandText = @"
+            SELECT status
+            FROM compras_status
+            WHERE chave = @chave";
+
+        comando.Parameters.AddWithValue("@chave", chave);
+
+        var resultado = comando.ExecuteScalar();
+
+        if (resultado != null &&
+            Enum.TryParse<StatusCompra>(
+                resultado.ToString(), true, out var status))
+        {
+            return status;
+        }
+
+        return StatusCompra.Aberto;
+    }
+
+    public void SalvarStatus(string chave, StatusCompra status)
+    {
+        using var conexao = ConexaoBanco.ObterConexao();
+        conexao.Open();
+
+        using var comando = conexao.CreateCommand();
+
+        comando.CommandText = @"
+            INSERT INTO compras_status (chave, status)
+            VALUES (@chave, @status)
+            ON DUPLICATE KEY UPDATE status = @status";
+
+        comando.Parameters.AddWithValue("@chave", chave);
+        comando.Parameters.AddWithValue("@status", status.ToString());
+
+        comando.ExecuteNonQuery();
+    }
 }

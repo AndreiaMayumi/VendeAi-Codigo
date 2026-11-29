@@ -1,38 +1,17 @@
-
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using MySqlConnector;
+using VendeAi.Data;
 using VendeAi.Models;
 
 namespace VendeAi.Repositories;
 
 public class UsuarioRepository
 {
-    private readonly List<Usuario> usuarios = new();
-
-    public UsuarioRepository()
-    {
-        // Usuário temporário para desenvolvimento.
-        // Não utilizar esta conta em produção.
-        usuarios.Add(new Usuario
-        {
-            Id = 1,
-            Nome = "Usuário de teste",
-            Email = "teste@vendeai.com",
-            SenhaHash = BCrypt.Net.BCrypt.HashPassword(
-                "Teste@12345"
-            ),
-            Ativo = true
-        });
-    }
-
     public Usuario? BuscarPorEmail(string email)
     {
-        return usuarios.FirstOrDefault(usuario =>
-            usuario.Email.Equals(
-                email,
-                StringComparison.OrdinalIgnoreCase
-            )
-        );
+        using var c=ConexaoBanco.ObterConexao(); c.Open();
+        using var cmd=new MySqlCommand("SELECT id_usuario,nome,email,senha_hash,ativo FROM usuarios WHERE email=@email",c);
+        cmd.Parameters.AddWithValue("@email",email.Trim());
+        using var r=cmd.ExecuteReader();
+        return r.Read() ? new Usuario { Id=r.GetInt32("id_usuario"), Nome=r.GetString("nome"), Email=r.GetString("email"), SenhaHash=r.GetString("senha_hash"), Ativo=r.GetBoolean("ativo") } : null;
     }
 }

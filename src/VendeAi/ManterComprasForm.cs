@@ -12,6 +12,7 @@ using System.Text;
 using System.Windows.Forms;
 using FontAwesome.Sharp;
 using VendeAi.Models;
+using VendeAi.Repositories;
 
 namespace VendeAi;
 
@@ -38,7 +39,7 @@ public class ManterComprasForm : Form
         ["Entregue"]   = (Color.FromArgb(237, 233, 254), Color.FromArgb(109, 40, 217)),
     };
 
-    private readonly Dictionary<string, string> statusCompras = new();
+    private readonly CompraRepository compraRepository = new();
     private List<LinhaCompra> linhas = new();
     private List<LinhaCompra> filtradas = new();
     private int pagina = 1;
@@ -716,7 +717,7 @@ public class ManterComprasForm : Form
                         _ => item.Produto.Categoria.ToString()
                     },
                     Quantidade = g.Sum(x => x.Item.Quantidade),
-                    Status = statusCompras.TryGetValue(chave, out string? s) ? s : "Aberto"
+                    Status = compraRepository.ObterStatus(chave).ToString()
                 };
             }).OrderBy(x => x.Produto).ThenBy(x => x.Variacao).ToList();
         linhas = agrupados;
@@ -974,9 +975,30 @@ public class ManterComprasForm : Form
             () => janela.DialogResult = DialogResult.Cancel));
         raiz.Controls.Add(Botao2("Salvar alterações", raiz.Width - Margem - 200, 436, 200, true, () =>
         {
-            linha.Status = opcoes.Text;
-            statusCompras[linha.Chave] = linha.Status;
-            janela.DialogResult = DialogResult.OK;
+            if (!Enum.TryParse<StatusCompra>(
+                opcoes.Text.Trim(), true, out var novoStatus))
+            {
+                MessageBox.Show(
+                    "Status inválido: " + opcoes.Text,
+                    "VendeAí",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+            try
+            {
+                compraRepository.SalvarStatus(linha.Chave, novoStatus);
+
+                linha.Status = novoStatus.ToString();
+                janela.DialogResult = DialogResult.OK;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(janela, "Não foi possível salvar o status da compra. " + ex.Message,
+                    "VendeAí", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }));
 
         if (janela.ShowDialog(this) == DialogResult.OK) Filtrar();
