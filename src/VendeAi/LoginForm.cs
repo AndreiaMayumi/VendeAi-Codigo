@@ -1,4 +1,3 @@
-
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -58,8 +57,23 @@ public class LoginForm : Form
         int wParam,
         int lParam);
 
+    private sealed class PainelSemCintilacao : Panel
+    {
+        public PainelSemCintilacao()
+        {
+            DoubleBuffered = true;
+            ResizeRedraw = true;
+        }
+    }
+
     public LoginForm()
     {
+        DoubleBuffered = true;
+        SetStyle(ControlStyles.OptimizedDoubleBuffer |
+                 ControlStyles.AllPaintingInWmPaint |
+                 ControlStyles.UserPaint, true);
+        UpdateStyles();
+
         Text = "Login | VendeAí";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.None;
@@ -79,19 +93,65 @@ public class LoginForm : Form
             
         CarregarImagens();
         CriarInterface();
+        CarregarEmailLembrado();
+        chkLembrar.CheckedChanged += (_, _) =>
+        {
+            if (!chkLembrar.Checked) SalvarEmailLembrado(null);
+        };
     }
 
-    protected override void OnShown(EventArgs e)
+    private static string CaminhoEmailLembrado => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "VendeAi", "email-lembrado.txt");
+
+    private void CarregarEmailLembrado()
     {
-        base.OnShown(e);
-
-        MaximizedBounds = Screen.FromControl(this).WorkingArea;
-
-        if (WindowState == FormWindowState.Maximized)
+        try
         {
-            WindowState = FormWindowState.Normal;
-            WindowState = FormWindowState.Maximized;
+            if (!File.Exists(CaminhoEmailLembrado)) return;
+            string email = File.ReadAllText(CaminhoEmailLembrado).Trim();
+            if (string.IsNullOrWhiteSpace(email)) return;
+            txtEmail.Text = email;
+            chkLembrar.Checked = true;
         }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private void SalvarEmailLembrado(string? email)
+    {
+        try
+        {
+            if (email == null)
+            {
+                File.Delete(CaminhoEmailLembrado);
+                return;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(CaminhoEmailLembrado)!);
+            File.WriteAllText(CaminhoEmailLembrado, email);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show("Não foi possível atualizar o e-mail lembrado neste computador.",
+                "VendeAí", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    // Composição da janela e dos controles filhos para reduzir cintilação.
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            CreateParams parametros = base.CreateParams;
+            parametros.ExStyle |= 0x02000000; // WS_EX_COMPOSITED
+            return parametros;
+        }
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        MaximizedBounds = Screen.FromControl(this).WorkingArea;
+        base.OnLoad(e);
     }
 
     // ==========================================
@@ -362,7 +422,7 @@ public class LoginForm : Form
     private void CriarPainelEsquerdo(
         TableLayoutPanel layout)
     {
-        painelEsquerdo = new Panel
+        painelEsquerdo = new PainelSemCintilacao
         {
             Dock = DockStyle.Fill,
             BackColor = corMenu,
@@ -373,7 +433,7 @@ public class LoginForm : Form
 
         painelEsquerdo.Paint += DesenharFundoEsquerdo;
 
-        Panel conteudo = new Panel
+        Panel conteudo = new PainelSemCintilacao
         {
             Dock = DockStyle.Fill,
             BackColor = Color.Transparent,
@@ -612,7 +672,7 @@ public class LoginForm : Form
     private void CriarPainelDireito(
         TableLayoutPanel layout)
     {
-        painelDireito = new Panel
+        painelDireito = new PainelSemCintilacao
         {
             Dock = DockStyle.Fill,
             BackColor = Color.White,
@@ -621,7 +681,7 @@ public class LoginForm : Form
 
         layout.Controls.Add(painelDireito, 1, 0);
 
-        formulario = new Panel
+        formulario = new PainelSemCintilacao
         {
             Size = new Size(470, 610),
             BackColor = Color.White
@@ -1011,6 +1071,8 @@ private void ValidarLogin()
         txtSenha.Focus();
         return;
     }
+
+    SalvarEmailLembrado(chkLembrar.Checked ? email : null);
 
     MessageBox.Show(
         $"Bem-vindo(a), {usuario.Nome}!",

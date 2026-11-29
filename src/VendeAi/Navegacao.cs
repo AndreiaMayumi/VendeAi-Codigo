@@ -67,12 +67,6 @@ public sealed class Navegacao : ApplicationContext
                 }
             }
 
-            // Oculta a janela anterior antes da troca.
-            if (anterior != null && !anterior.IsDisposed)
-            {
-                anterior.Hide();
-            }
-
             // Define a nova janela principal.
             telaAtual = novaTela;
             MainForm = novaTela;
@@ -88,6 +82,8 @@ public sealed class Navegacao : ApplicationContext
 
             // Exibe a nova tela.
             novaTela.Show();
+            novaTela.Update();
+            // A tela anterior permanece visível até a nova ser desenhada.
 
             // Encerra a janela anterior.
             if (anterior != null && !anterior.IsDisposed)
