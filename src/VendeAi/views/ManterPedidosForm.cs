@@ -72,7 +72,7 @@ public class ManterPedidosForm : Form
     // CONSTRUTOR
     // ==========================================
 
-    public ManterPedidosForm()
+    public ManterPedidosForm(bool embutido = false)
     {
         pedidoRepository = AppContexto.Pedidos;
 
@@ -80,7 +80,7 @@ public class ManterPedidosForm : Form
 
         pedidoController = new PedidoController(service);
 
-        CriarInterface();
+        CriarInterface(embutido);
         CarregarPedidos();
     }
 
@@ -88,158 +88,20 @@ public class ManterPedidosForm : Form
     // INTERFACE PRINCIPAL
     // ==========================================
 
-    private void CriarInterface()
+    private void CriarInterface(bool embutido)
     {
         SuspendLayout();
 
         Text = "VendeAí | Pedidos";
         BackColor = corFundo;
         FormBorderStyle = FormBorderStyle.None;
-        MinimumSize = new Size(1050, 650);
+        if (!embutido) MinimumSize = new Size(1050, 650);
+        DoubleBuffered = true;
         Font = new Font("Segoe UI", 9);
         AutoScroll = false;
 
         Controls.Clear();
 
-        // Estrutura principal:
-        // Linha 0: barra azul
-        // Linha 1: área do sistema
-
-        TableLayoutPanel estrutura = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-            BackColor = corFundo
-        };
-
-        estrutura.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 100));
-
-        estrutura.RowStyles.Add(
-            new RowStyle(SizeType.Absolute, 25));
-
-        estrutura.RowStyles.Add(
-            new RowStyle(SizeType.Percent, 100));
-
-        Controls.Add(estrutura);
-
-        // ==========================================
-        // BARRA AZUL
-        // ==========================================
-
-        Panel barraTitulo = CriarBarraTitulo();
-
-        barraTitulo.Dock = DockStyle.Fill;
-        barraTitulo.Margin = Padding.Empty;
-
-        estrutura.Controls.Add(barraTitulo, 0, 0);
-
-        // ==========================================
-        // MENU + CONTEÚDO
-        // ==========================================
-
-        TableLayoutPanel areaTrabalho = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-            BackColor = corFundo
-        };
-
-        areaTrabalho.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Absolute, 210));
-
-        areaTrabalho.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 100));
-
-        areaTrabalho.RowStyles.Add(
-            new RowStyle(SizeType.Percent, 100));
-
-        estrutura.Controls.Add(areaTrabalho, 0, 1);
-
-        // MENU LATERAL
-
-        Panel menu = new Panel
-        {
-            Dock = DockStyle.Fill,
-            Margin = Padding.Empty,
-            BackColor = corMenu
-        };
-
-        areaTrabalho.Controls.Add(menu, 0, 0);
-        CriarMenu(menu);
-
-        // ==========================================
-        // ÁREA DIREITA
-        // ==========================================
-
-        TableLayoutPanel principal = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-            BackColor = corFundo
-        };
-
-        principal.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 100));
-
-        principal.RowStyles.Add(
-            new RowStyle(SizeType.Absolute, 55));
-
-        principal.RowStyles.Add(
-            new RowStyle(SizeType.Percent, 100));
-
-        areaTrabalho.Controls.Add(principal, 1, 0);
-
-        // ==========================================
-        // BARRA BRANCA DO USUÁRIO
-        // ==========================================
-
-        Panel topo = new Panel
-        {
-            Dock = DockStyle.Fill,
-            Margin = Padding.Empty,
-            BackColor = Color.White
-        };
-
-        Label usuario = new Label
-        {
-            Text = "Mayumi  ▾",
-            Font = new Font("Segoe UI", 9, FontStyle.Bold),
-            ForeColor = corTexto,
-            AutoSize = true
-        };
-
-        topo.Controls.Add(usuario);
-
-        void PosicionarUsuario()
-        {
-            usuario.Location = new Point(
-                Math.Max(
-                    15,
-                    topo.ClientSize.Width - usuario.Width - 30
-                ),
-                Math.Max(
-                    0,
-                    (topo.ClientSize.Height - usuario.Height) / 2
-                )
-            );
-        }
-
-        topo.Resize += (_, _) => PosicionarUsuario();
-        usuario.SizeChanged += (_, _) => PosicionarUsuario();
-
-        principal.Controls.Add(topo, 0, 0);
-
-        // ==========================================
         // CONTEÚDO DA PÁGINA
         // ==========================================
 
@@ -249,7 +111,7 @@ public class ManterPedidosForm : Form
             ColumnCount = 1,
             RowCount = 2,
             Margin = Padding.Empty,
-            Padding = new Padding(24, 18, 24, 24),
+            Padding = new Padding(25, 24, 25, 20),
             BackColor = corFundo
         };
 
@@ -262,7 +124,7 @@ public class ManterPedidosForm : Form
         conteudo.RowStyles.Add(
             new RowStyle(SizeType.Percent, 100));
 
-        principal.Controls.Add(conteudo, 0, 1);
+        Controls.Add(conteudo);
 
         // ==========================================
         // CABEÇALHO PEDIDOS
@@ -285,15 +147,22 @@ public class ManterPedidosForm : Form
             BackColor = corFundo
         };
 
-        cabecalho.Controls.Add(iconeTitulo);
+        var fundoIconePagina = new Panel { Location = new Point(0, 4), Size = new Size(64, 64), BackColor = Color.FromArgb(228, 236, 255) };
+        ArredondarControle(fundoIconePagina, 12);
+        iconeTitulo.Location = new Point(13, 13);
+        iconeTitulo.Size = new Size(38, 38);
+        iconeTitulo.IconSize = 32;
+        iconeTitulo.BackColor = fundoIconePagina.BackColor;
+        fundoIconePagina.Controls.Add(iconeTitulo);
+        cabecalho.Controls.Add(fundoIconePagina);
 
         Label titulo = new Label
         {
             Text = "Pedidos",
-            Font = new Font("Segoe UI", 21, FontStyle.Bold),
+            Font = new Font("Segoe UI", 24, FontStyle.Bold),
             ForeColor = corTexto,
             AutoSize = true,
-            Location = new Point(43, 2)
+            Location = new Point(78, 0)
         };
 
         cabecalho.Controls.Add(titulo);
@@ -304,14 +173,14 @@ public class ManterPedidosForm : Form
             Font = new Font("Segoe UI", 9),
             ForeColor = corSecundaria,
             AutoSize = true,
-            Location = new Point(45, 46)
+            Location = new Point(82, 50)
         };
 
         cabecalho.Controls.Add(subtitulo);
 
         Button btnNovo = CriarBotao("+  Novo pedido", true);
 
-        btnNovo.Size = new Size(155, 40);
+        btnNovo.Size = new Size(175, 46);
         cabecalho.Controls.Add(btnNovo);
 
         btnNovo.Click += (_, _) => AbrirCadastro();
@@ -533,11 +402,9 @@ public class ManterPedidosForm : Form
 
         ResumeLayout(true);
 
-        PosicionarUsuario();
         PosicionarBotaoNovo();
 
-        MaximizedBounds = Screen.FromControl(this).WorkingArea;
-        WindowState = FormWindowState.Maximized;
+        if (!embutido) { MaximizedBounds = Screen.FromControl(this).WorkingArea; WindowState = FormWindowState.Maximized; }
     }
 
     // ==========================================
@@ -819,7 +686,7 @@ public class ManterPedidosForm : Form
                 popup.Close();
         };
 
-        popup.Show(this);
+        popup.Show(TopLevel ? this : Parent?.FindForm() ?? this);
         popup.Activate();
     }
 
@@ -1712,7 +1579,7 @@ public class ManterPedidosForm : Form
     {
         using var formulario = new CadastrarPedidoForm();
 
-        if (formulario.ShowDialog(this) == DialogResult.OK)
+        if (formulario.ShowDialog(TopLevel ? this : Parent?.FindForm() ?? this) == DialogResult.OK)
         {
             CarregarPedidos();
         }
@@ -2133,7 +2000,7 @@ public class ManterPedidosForm : Form
             };
         }
 
-        if (janela.ShowDialog(this) == DialogResult.OK)
+        if (janela.ShowDialog(TopLevel ? this : Parent?.FindForm() ?? this) == DialogResult.OK)
             CarregarPedidos();
     }
 

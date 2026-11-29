@@ -50,7 +50,7 @@ public class ManterClientesForm : Form
     // CONSTRUTOR
     // =====================================
 
-    public ManterClientesForm()
+    public ManterClientesForm(bool embutido = false)
     {
         clienteRepository = AppContexto.Clientes;
 
@@ -58,7 +58,7 @@ public class ManterClientesForm : Form
 
         clienteController = new ClienteController(service);
 
-        CriarInterface();
+        CriarInterface(embutido);
 
         CarregarClientes();
     }
@@ -67,15 +67,15 @@ public class ManterClientesForm : Form
     // INTERFACE PRINCIPAL
     // =====================================
 
-    private void CriarInterface()
+    private void CriarInterface(bool embutido)
     {
         SuspendLayout();
 
         Text = "VendeAí | Clientes";
         BackColor = corFundo;
         FormBorderStyle = FormBorderStyle.None;
-        WindowState = FormWindowState.Maximized;
-        MinimumSize = new Size(1050, 700);
+        if (!embutido) { WindowState = FormWindowState.Maximized; MinimumSize = new Size(1050, 700); }
+        DoubleBuffered = true;
         Font = new Font("Segoe UI", 10);
         AutoScroll = false;
 
@@ -90,6 +90,9 @@ public class ManterClientesForm : Form
 
         Controls.Add(areaTrabalho);
 
+        Panel principal;
+        if (!embutido)
+        {
         // MENU LATERAL
         Panel menu = new Panel
         {
@@ -103,7 +106,7 @@ public class ManterClientesForm : Form
         CriarMenu(menu);
 
         // ÁREA PRINCIPAL
-        Panel principal = new Panel
+        principal = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = corFundo
@@ -149,12 +152,19 @@ public class ManterClientesForm : Form
             );
         };
 
+        }
+        else
+        {
+            principal = new Panel { Dock = DockStyle.Fill, BackColor = corFundo };
+            areaTrabalho.Controls.Add(principal);
+        }
+
         // CONTEÚDO PRINCIPAL
         Panel conteudo = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = corFundo,
-            Padding = new Padding(25, 20, 25, 25)
+            Padding = new Padding(25, 24, 25, 20)
         };
 
         principal.Controls.Add(conteudo);
@@ -164,7 +174,7 @@ public class ManterClientesForm : Form
         Panel cabecalho = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 125,
+            Height = 100,
             BackColor = corFundo
         };
 
@@ -180,7 +190,14 @@ public class ManterClientesForm : Form
             BackColor = corFundo
         };
 
-        cabecalho.Controls.Add(iconeTitulo);
+        var fundoIconePagina = new Panel { Location = new Point(0, 4), Size = new Size(64, 64), BackColor = Color.FromArgb(228, 236, 255) };
+        ArredondarControle(fundoIconePagina, 12);
+        iconeTitulo.Location = new Point(13, 13);
+        iconeTitulo.Size = new Size(38, 38);
+        iconeTitulo.IconSize = 32;
+        iconeTitulo.BackColor = fundoIconePagina.BackColor;
+        fundoIconePagina.Controls.Add(iconeTitulo);
+        cabecalho.Controls.Add(fundoIconePagina);
 
         Label titulo = new Label
         {
@@ -188,7 +205,7 @@ public class ManterClientesForm : Form
             Font = new Font("Segoe UI", 24, FontStyle.Bold),
             ForeColor = corTexto,
             AutoSize = true,
-            Location = new Point(55, 6)
+            Location = new Point(78, 0)
         };
 
         cabecalho.Controls.Add(titulo);
@@ -199,7 +216,7 @@ public class ManterClientesForm : Form
             Font = new Font("Segoe UI", 10),
             ForeColor = corSecundaria,
             AutoSize = true,
-            Location = new Point(57, 60)
+            Location = new Point(82, 50)
         };
 
         cabecalho.Controls.Add(subtitulo);
@@ -1059,10 +1076,10 @@ public class ManterClientesForm : Form
             ShowInTaskbar = false,
             BackColor = Color.Black,
             Opacity = 0.45,
-            Bounds = Bounds
+            Bounds = (TopLevel ? this : Parent?.FindForm() ?? this).Bounds
         };
 
-        sombra.Show(this);
+        sombra.Show(TopLevel ? this : Parent?.FindForm() ?? this);
 
         try
         {

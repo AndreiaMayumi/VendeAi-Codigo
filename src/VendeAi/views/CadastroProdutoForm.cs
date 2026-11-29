@@ -86,8 +86,6 @@ public partial class CadastroProdutoForm : Form
     {
         this.embutido = embutido;
 
-        InitializeComponent();
-
         if (embutido)
         {
             TopLevel = false;

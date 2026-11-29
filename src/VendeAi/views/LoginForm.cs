@@ -1081,7 +1081,7 @@ private void ValidarLogin()
         MessageBoxIcon.Information
     );
 
-    Navegacao.Abrir(new ManterProdutosForm());
+    Navegacao.Abrir(new MainForm(usuario.Nome));
 }
 
 

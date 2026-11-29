@@ -77,16 +77,20 @@ public class ManterProdutosForm : Form
     private Button proximo = null!;
     private CadastroProdutoForm? cadastroAtual;
 
-    public ManterProdutosForm()
+    public ManterProdutosForm(bool embutido = false)
     {
         Text = "VendeAí | Produtos";
         Font = new Font("Segoe UI", 10);
         FormBorderStyle = FormBorderStyle.None;
         BackColor = fundo;
-        MinimumSize = new Size(1180, 720);
-        WindowState = FormWindowState.Maximized;
-        MaximizedBounds = Screen.FromControl(this).WorkingArea;
-        MontarTela();
+        DoubleBuffered = true;
+        if (!embutido)
+        {
+            MinimumSize = new Size(1180, 720);
+            WindowState = FormWindowState.Maximized;
+            MaximizedBounds = Screen.FromControl(this).WorkingArea;
+        }
+        MontarTela(embutido);
         Shown += (_, _) => AtualizarLista();
     }
 
@@ -94,12 +98,14 @@ public class ManterProdutosForm : Form
     // MONTAGEM DA TELA
     // =========================================================
 
-    private void MontarTela()
+    private void MontarTela(bool embutido)
     {
         SuspendLayout();
         var area = new Panel { Dock = DockStyle.Fill, BackColor = fundo };
         Controls.Add(area);
 
+        if (!embutido)
+        {
         // ---------- Menu lateral ----------
         var menu = new Panel { Dock = DockStyle.Left, Width = 230, BackColor = marinho };
         area.Controls.Add(menu);
@@ -161,6 +167,13 @@ public class ManterProdutosForm : Form
         topo.Resize += (_, _) => usuario.Location =
             new Point(Math.Max(20, topo.ClientSize.Width - usuario.Width - 35), 29);
 
+        }
+        else
+        {
+            painelPrincipal = new Panel { Dock = DockStyle.Fill, BackColor = fundo };
+            area.Controls.Add(painelPrincipal);
+        }
+
         // Duas "views" ocupam o mesmo espaço: a lista e o cadastro embutido.
         viewLista = new Panel
         {
@@ -174,9 +187,12 @@ public class ManterProdutosForm : Form
 
         MontarLista();
 
-        var barra = CriarBarraTitulo();
-        Controls.Add(barra);
-        barra.BringToFront();
+        if (!embutido)
+        {
+            var barra = CriarBarraTitulo();
+            Controls.Add(barra);
+            barra.BringToFront();
+        }
         ResumeLayout(true);
     }
 
@@ -397,6 +413,8 @@ public class ManterProdutosForm : Form
         cadastroAtual.BringToFront();
     }
 
+    public void VoltarParaListaPrincipal() => MostrarLista();
+
     private void MostrarLista()
     {
         FecharCadastro();
@@ -554,11 +572,14 @@ public class ManterProdutosForm : Form
         }
     }
 
-    protected override void OnFormClosed(FormClosedEventArgs e)
+    protected override void Dispose(bool disposing)
     {
-        foreach (var imagem in miniaturas.Values) imagem?.Dispose();
-        miniaturas.Clear();
-        base.OnFormClosed(e);
+        if (disposing)
+        {
+            foreach (var imagem in miniaturas.Values) imagem?.Dispose();
+            miniaturas.Clear();
+        }
+        base.Dispose(disposing);
     }
 
     // =========================================================

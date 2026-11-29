@@ -68,16 +68,15 @@ public class ManterComprasForm : Form
         public string Status { get; set; } = "Aberto";
     }
 
-    public ManterComprasForm()
+    public ManterComprasForm(bool embutido = false)
     {
         Text = "VendeAí | Compras";
         Font = new Font("Segoe UI", 10);
         FormBorderStyle = FormBorderStyle.None;
         BackColor = fundo;
-        MinimumSize = new Size(1180, 720);
-        WindowState = FormWindowState.Maximized;
-        MaximizedBounds = Screen.FromControl(this).WorkingArea;
-        MontarTela();
+        if (!embutido) { MinimumSize = new Size(1180, 720); WindowState = FormWindowState.Maximized; MaximizedBounds = Screen.FromControl(this).WorkingArea; }
+        DoubleBuffered = true;
+        MontarTela(embutido);
         Shown += (_, _) => AtualizarDados();
     }
 
@@ -87,12 +86,14 @@ public class ManterComprasForm : Form
     private Label tituloPagina = null!;
     private Label subtituloPagina = null!;
 
-    private void MontarTela()
+    private void MontarTela(bool embutido)
     {
         SuspendLayout();
         var area = new Panel { Dock = DockStyle.Fill, BackColor = fundo };
         Controls.Add(area);
 
+        if (!embutido)
+        {
         var menu = new Panel { Dock = DockStyle.Left, Width = 230, BackColor = marinho };
         area.Controls.Add(menu);
         var caminhoLogo = Path.Combine(AppContext.BaseDirectory, "Assets", "logo-vendeai.png");
@@ -153,7 +154,13 @@ public class ManterComprasForm : Form
         topo.Resize += (_, _) => usuario.Location =
             new Point(Math.Max(20, topo.ClientSize.Width - usuario.Width - 35), 29);
 
-        conteudo = new Panel { BackColor = fundo, Location = new Point(25, 76) };
+        }
+        else
+        {
+            painelPrincipal = new Panel { Dock = DockStyle.Fill, BackColor = fundo };
+            area.Controls.Add(painelPrincipal);
+        }
+        conteudo = new Panel { BackColor = fundo, Location = new Point(25, embutido ? 24 : 76) };
         painelPrincipal.Controls.Add(conteudo);
         var iconeTitulo = new IconPictureBox
         {
@@ -165,19 +172,24 @@ public class ManterComprasForm : Form
             BackColor = fundo,
             TabStop = false
         };
-        conteudo.Controls.Add(iconeTitulo);
+        var fundoIconePagina = new Panel { Location = new Point(0, 4), Size = new Size(64, 64), BackColor = Color.FromArgb(228, 236, 255) };
+        iconeTitulo.Size = new Size(38, 38);
+        iconeTitulo.IconSize = 32;
+        iconeTitulo.BackColor = fundoIconePagina.BackColor;
+        fundoIconePagina.Controls.Add(iconeTitulo);
+        conteudo.Controls.Add(fundoIconePagina);
         tituloPagina = new Label
         {
-            Text = "Compras", Location = new Point(46, 0), AutoSize = true,
+            Text = "Compras", Location = new Point(78, 0), AutoSize = true,
             Font = new Font("Segoe UI", 24, FontStyle.Bold), ForeColor = texto
         };
         conteudo.Controls.Add(tituloPagina);
         // Ícone alinhado ao centro visual do texto "Compras" (ajuste fino: mude o 10)
-        iconeTitulo.Location = new Point(0, 10);
+        iconeTitulo.Location = new Point(13, 13);
         subtituloPagina = new Label
         {
             Text = "Lista consolidada de produtos dos pedidos pagos ou concluídos para compra e separação.",
-            Location = new Point(48, 52), AutoSize = true,
+            Location = new Point(82, 50), AutoSize = true,
             Font = new Font("Segoe UI", 9),
             ForeColor = Color.FromArgb(96, 108, 133)
         };
@@ -315,9 +327,7 @@ public class ManterComprasForm : Form
         status.SelectedIndexChanged += (_, _) => Filtrar();
         busca.TextChanged += (_, _) => Filtrar();
 
-        var barra = CriarBarraTitulo();
-        Controls.Add(barra);
-        barra.BringToFront();
+        if (!embutido) { var barra = CriarBarraTitulo(); Controls.Add(barra); barra.BringToFront(); }
         painelPrincipal.Resize += (_, _) => Reposicionar();
         Shown += (_, _) => Reposicionar();
         Reposicionar();
@@ -513,7 +523,7 @@ public class ManterComprasForm : Form
     {
         if (conteudo == null || painelPrincipal == null || tabela == null) return;
         int largura = Math.Max(800, painelPrincipal.ClientSize.Width - 50);
-        int altura = Math.Max(590, painelPrincipal.ClientSize.Height - 100);
+        int altura = Math.Max(0, painelPrincipal.ClientSize.Height - conteudo.Top - 20);
         conteudo.Size = new Size(largura, altura);
         painelFiltros.Width = largura;
         if (busca.Parent is Panel caixaBusca)
@@ -1001,7 +1011,7 @@ public class ManterComprasForm : Form
             }
         }));
 
-        if (janela.ShowDialog(this) == DialogResult.OK) Filtrar();
+        if (janela.ShowDialog(TopLevel ? this : Parent?.FindForm() ?? this) == DialogResult.OK) Filtrar();
     }
 
     private void Exportar()
@@ -1016,7 +1026,7 @@ public class ManterComprasForm : Form
             Filter = "Arquivo CSV (*.csv)|*.csv",
             FileName = $"compras_{DateTime.Now:yyyyMMdd_HHmm}.csv"
         };
-        if (dialogo.ShowDialog(this) != DialogResult.OK) return;
+        if (dialogo.ShowDialog(TopLevel ? this : Parent?.FindForm() ?? this) != DialogResult.OK) return;
         static string Csv(string valor) => "\"" + valor.Replace("\"", "\"\"") + "\"";
         var sb = new StringBuilder("Produto;Variação;Categoria;Quantidade;Status\r\n");
         foreach (var l in filtradas)
