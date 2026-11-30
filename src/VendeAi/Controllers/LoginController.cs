@@ -1,26 +1,24 @@
-
-using VendeAi.Models;
-using VendeAi.Service;
+using VendeAi.Api;
+using VendeAi.Shared.DTOs;
 
 namespace VendeAi.Controllers;
 
 public class LoginController
 {
-    private readonly AutenticacaoService autenticacaoService;
-
-    public LoginController(
-        AutenticacaoService autenticacaoService)
-    {
-        this.autenticacaoService = autenticacaoService;
-    }
-
-    public Usuario? FazerLogin(
+    public async Task<LoginResponse?> FazerLoginAsync(
         string email,
         string senha)
     {
-        return autenticacaoService.Autenticar(
-            email,
-            senha
-        );
+        SessaoUsuario.Encerrar();
+
+        var usuario = await ApiClient.LoginAsync(
+            email, senha);
+
+        if (usuario != null)
+        {
+            SessaoUsuario.Iniciar(usuario);
+        }
+
+        return usuario;
     }
 }

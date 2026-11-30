@@ -3,13 +3,14 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net.Mail;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using FontAwesome.Sharp;
 using VendeAi.Controllers;
-using VendeAi.Models;
-using VendeAi.Repositories;
-using VendeAi.Service;
+using VendeAi.Shared.DTOs;
 
 namespace VendeAi;
 
@@ -82,15 +83,8 @@ public class LoginForm : Form
         BackColor = corFundo;
         Font = new Font("Segoe UI", 10);
 
-        UsuarioRepository usuarioRepository =
-            new UsuarioRepository();
+        loginController = new LoginController();
 
-        AutenticacaoService autenticacaoService =
-            new AutenticacaoService(usuarioRepository);
-
-        loginController =
-            new LoginController(autenticacaoService);
-            
         CarregarImagens();
         CriarInterface();
         CarregarEmailLembrado();
@@ -905,8 +899,19 @@ public class LoginForm : Form
         btnEntrar.FlatAppearance.MouseOverBackColor =
             Color.FromArgb(30, 62, 205);
 
-        btnEntrar.Click += (_, _) =>
-            ValidarLogin();
+        btnEntrar.Click += async (_, _) =>
+        {
+            btnEntrar.Enabled = false;
+            try
+            {
+                await ValidarLogin();
+            }
+            finally
+            {
+                if (!btnEntrar.IsDisposed)
+                    btnEntrar.Enabled = true;
+            }
+        };
 
         formulario.Controls.Add(btnEntrar);
 
@@ -1006,7 +1011,7 @@ public class LoginForm : Form
     // ==========================================
 
     
-private void ValidarLogin()
+private async Task ValidarLogin()
 {
     string email = txtEmail.Text.Trim();
     string senha = txtSenha.Text;
@@ -1053,10 +1058,39 @@ private void ValidarLogin()
         return;
     }
 
-    Usuario? usuario = loginController.FazerLogin(
-        email,
-        senha
-    );
+    LoginResponse? usuario;
+
+    try
+    {
+        usuario = await loginController.FazerLoginAsync(email, senha);
+    }
+    catch (HttpRequestException)
+    {
+        if (!IsDisposed)
+            MessageBox.Show("Não foi possível comunicar com o servidor.\nVerifique a conexão e tente novamente.",
+                "VendeAí", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        return;
+    }
+    catch (TaskCanceledException)
+    {
+        if (!IsDisposed)
+            MessageBox.Show("O servidor demorou para responder. Tente novamente.",
+                "VendeAí", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        return;
+    }
+    catch (JsonException)
+    {
+        if (!IsDisposed)
+            MessageBox.Show("O servidor retornou uma resposta inválida.",
+                "VendeAí", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        return;
+    }
+
+    if (IsDisposed)
+    {
+        SessaoUsuario.Encerrar();
+        return;
+    }
 
     if (usuario == null)
     {

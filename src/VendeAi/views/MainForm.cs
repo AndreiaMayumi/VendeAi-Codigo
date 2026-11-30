@@ -149,10 +149,6 @@ public class MainForm : Form
         finally { conteudo.ResumeLayout(true); }
     }
 
-    protected override CreateParams CreateParams
-    {
-        get { var p = base.CreateParams; p.ExStyle |= 0x02000000; return p; }
-    }
 
     protected override void Dispose(bool disposing)
     {

@@ -1145,12 +1145,9 @@ public class CadastrarPedidoForm : Form
         }
 
         var existente = itens.FirstOrDefault(i =>
-            ReferenceEquals(
-                i.Produto, produtoSelecionado)
-            &&
-            ReferenceEquals(
-                i.ProdutoModalidade, modalidade)
-            && ReferenceEquals(i.ProdutoVariacao, variacaoSelecionada));
+            i.Produto.CodigoSku == produtoSelecionado.CodigoSku
+            && i.ProdutoModalidade.Id == modalidade.Id
+            && i.ProdutoVariacao?.Id == variacaoSelecionada?.Id);
 
         if (existente != null)
         {
