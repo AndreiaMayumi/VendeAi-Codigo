@@ -9,7 +9,7 @@ public static class ApiClient
 {
     private static readonly HttpClient client = new()
     {
-        BaseAddress = new Uri((Environment.GetEnvironmentVariable("VENDEAI_API_URL") ?? "http://localhost:5086").TrimEnd('/') + "/"),
+        BaseAddress = new Uri("https://vendeai.duckdns.org/"),
         Timeout = TimeSpan.FromSeconds(30)
     };
 

@@ -1,3 +1,4 @@
+using System;
 using MySqlConnector;
 
 namespace VendeAi.Api.Data;
@@ -15,6 +16,9 @@ public static class ConexaoBanco
                 "A senha do banco de dados não foi configurada.");
         }
 
+        string? certificado = Environment.GetEnvironmentVariable(
+            "VENDEAI_DB_SSL_CA");
+
         var configuracao = new MySqlConnectionStringBuilder
         {
             Server = Environment.GetEnvironmentVariable(
@@ -29,6 +33,12 @@ public static class ConexaoBanco
 
             Password = senha
         };
+
+        if (!string.IsNullOrWhiteSpace(certificado))
+        {
+            configuracao.SslMode = MySqlSslMode.VerifyFull;
+            configuracao.SslCa = certificado;
+        }
 
         return new MySqlConnection(
             configuracao.ConnectionString);
